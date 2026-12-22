@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<title>Dernière Enceinte : qui fait quoi</title>
+<meta name="claude:search" content="Tableau de travail partagé pour répartir les rôles d'un jeu de défense de château. Une ligne par personnage avec son nom, sa vue (FPS, RTS, Beat'em all, autre), son rôle de jour et son rôle de nuit. Les actions sont des blocs que l'on déplace d'une case à l'autre, avec une réserve d'actions à répartir. Fiche de rôles, matrice qui fait quoi, tableau à glisser-déposer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f4f1,#15161c);--ink:light-dark(#1d1c33,#eeedf4);--soft:light-dark(#5b5a70,#a9a8bb);
+ --line:light-dark(#cfcfd6,#363845);--card:light-dark(#ffffff,#23252f);
+ --jour:light-dark(#ffd566,#8a6410);--jourbloc:light-dark(#fffaf0,#3b2c0b);--jourink:light-dark(#2e2205,#ffefc6);
+ --nuit:light-dark(#2b3478,#222a63);--nuitbloc:light-dark(#4552a6,#3a469a);--nuitink:#f3f4ff;
+ --rouge:light-dark(#c9341b,#ff7a5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--rouge);outline-offset:2px}
+[hidden]{display:none!important}
+header{padding:18px max(16px,2vw) 10px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end}
+h1{font:700 clamp(32px,4.4vw,48px)/1 "Grenze Gotisch",Georgia,serif;margin:0}
+header p{margin:0;color:var(--soft);flex:1 1 260px}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:0 max(16px,2vw) 12px}
+nav button,.plain{min-height:44px;padding:6px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);font-weight:500}
+nav button:disabled{opacity:.45;cursor:default}
+body:not(.pret) #res{visibility:hidden}
+#etat{margin:0 max(16px,2vw) 12px;color:var(--soft);font-size:15px}
+#etat.fort{color:var(--ink);background:var(--card);border:1px solid var(--rouge);border-radius:6px;padding:10px 14px;font-size:16px}
+#etat button{margin-left:8px}
+main{padding:0 max(16px,2vw) 24px;display:grid;gap:16px;align-items:start}
+.cols,.perso{display:grid;grid-template-columns:minmax(150px,200px) minmax(118px,150px) minmax(0,1fr) minmax(0,1fr)}
+.cols>div{padding:10px 12px;font-weight:700;font-size:18px;align-self:end}
+.cols .j,.cols .n{padding:26px 14px 10px;font:700 26px/1 "Grenze Gotisch",Georgia,serif;display:flex;justify-content:space-between;align-items:center;
+ --c:14px;clip-path:polygon(0 0,8% 0,8% var(--c),18% var(--c),18% 0,30% 0,30% var(--c),40% var(--c),40% 0,52% 0,52% var(--c),62% var(--c),62% 0,74% 0,74% var(--c),84% var(--c),84% 0,100% 0,100% 100%,0 100%)}
+.j{background:var(--jour);color:var(--jourink)}
+.n{background:var(--nuit);color:var(--nuitink)}
+.cols svg{width:26px;height:26px;flex:none}
+.perso>div{padding:12px;border-top:1px solid var(--line)}
+.perso .j{border-top-color:color-mix(in srgb,var(--jourink) 28%,transparent)}
+.perso .n{border-top-color:color-mix(in srgb,var(--nuitink) 28%,transparent)}
+.perso>.qui,.perso>.vue{padding-left:0}
+body.pret #rows:empty::before{content:"Le tableau est vide. « Reprendre la répartition actuelle du jeu » le remplit d’un coup.";display:block;padding:24px 0;font-size:18px}
+#rows{border-bottom:1px solid var(--line)}
+.qui input,.vue select,.vue input{width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.qui input{font-weight:700;font-size:19px}
+.vue input{margin-top:6px}
+.qui p{white-space:pre-line;margin:6px 0 0;font-size:15px;line-height:1.3;color:var(--soft)}
+.qui button{border:0;background:none;padding:8px 0;min-height:36px;font-size:15px;color:var(--soft);text-decoration:underline}
+.perso>.j,.perso>.n{padding:0;display:grid}
+.zone{display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start;min-height:92px;padding:12px}
+.zone:empty::before{content:"Dépose une action ici";opacity:.7;font-size:16px;padding:9px 2px}
+.vise{outline:3px dashed currentColor;outline-offset:-5px;border-radius:8px}
+.bloc{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:5px;padding:7px 11px;min-height:40px;text-align:left;font-weight:500;line-height:1.2;
+ cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;box-shadow:0 2px 0 color-mix(in srgb,currentColor 22%,transparent)}
+.bloc small{display:block;font-size:13px;font-weight:400;opacity:.85}
+.j .bloc,.bloc[data-m=j]{background:var(--jourbloc);color:var(--jourink);border-color:light-dark(#d9a520,#a57a1c)}
+.n .bloc,.bloc[data-m=n]{background:var(--nuitbloc);color:var(--nuitink);border-color:light-dark(#2b3478,#6572cf)}
+.j .bloc{border-color:color-mix(in srgb,var(--jourink) 35%,transparent)}
+.n .bloc{border-color:color-mix(in srgb,var(--nuitink) 40%,transparent)}
+.ghost{opacity:.35}.drag{cursor:grabbing;opacity:.96!important;rotate:1.5deg}
+body.fige .bloc{cursor:default}
+#res{background:var(--bg);border:2px solid var(--ink);border-radius:8px;position:sticky;bottom:8px;z-index:3}
+#res h2{font:700 24px/1 "Grenze Gotisch",Georgia,serif;margin:0;flex:1}
+#res .tete{display:flex;align-items:center;gap:10px;padding:8px 8px 4px 14px}
+#res .tete button{border:0;background:none;text-decoration:underline;min-height:44px;padding:0 8px;font-size:16px}
+#res .zone{padding:6px 14px 12px;height:auto;max-height:26vh;overflow-y:auto;min-height:60px}
+#res .zone:empty::before{content:"Toutes les actions sont réparties."}
+#res form{display:flex;gap:8px;padding:0 14px 12px}
+#res form input{flex:1;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.fort{background:var(--ink);color:var(--bg);border:1px solid var(--ink);border-radius:6px;min-height:44px;padding:6px 16px;font-weight:700}
+#res.mini .zone,#res.mini form{display:none}
+dialog{border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);width:min(440px,calc(100vw - 32px));padding:20px}
+dialog::backdrop{background:#0b0c18a6}
+dialog h2{font:700 28px/1 "Grenze Gotisch",Georgia,serif;margin:0 0 14px}
+dialog label{display:block;margin-bottom:12px;font-weight:500}
+dialog label.c{display:flex;gap:10px;align-items:center;min-height:44px}
+dialog label.c input{width:20px;height:20px;accent-color:var(--rouge)}
+dialog input[type=text],dialog select,dialog textarea{display:block;width:100%;min-height:44px;margin-top:4px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:inherit;font:inherit}
+dialog .bas{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+#toast{position:fixed;left:50%;top:14px;translate:-50% 0;z-index:9;background:var(--ink);color:var(--bg);border-radius:6px;padding:6px 8px 6px 16px;display:flex;gap:8px;align-items:center;max-width:calc(100vw - 32px)}
+#toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:40px;padding:0 8px}
+@media(min-width:1120px){main{grid-template-columns:minmax(0,1fr) 300px}
+ #res{top:12px;bottom:auto}#res .zone{max-height:calc(100vh - 170px)}#mini{display:none}}
+@media(max-width:760px){.cols .q,.cols .v{display:none}.cols{grid-template-columns:1fr 1fr;position:sticky;top:0;z-index:2}
+ .perso{grid-template-columns:1fr 1fr}.perso>.qui,.perso>.vue{padding:14px 8px 10px 0}.perso>.j,.perso>.n{border-top:0}.zone{padding:10px 8px}
+ .cols .j,.cols .n{font-size:21px;padding:22px 10px 8px}.bloc{padding:7px 9px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.drag{rotate:none}}
+</style>
+</head>
+<body>
+<header><h1>Qui fait quoi ?</h1><p>Dernière Enceinte. Écris les noms, choisis les vues, puis fais glisser les actions d’une case à l’autre. Un clic sur une action permet de la renommer, de la doubler ou de la déplacer sans glisser.</p></header>
+<nav>
+ <button id="bAnn" disabled>Annuler</button>
+ <button id="bPerso" disabled>Ajouter un personnage</button>
+ <button id="bCopie" disabled>Copier le tableau en texte</button>
+ <button id="bVide" disabled>Tout remettre à répartir</button>
+ <button id="bProto" disabled>Reprendre la répartition actuelle du jeu</button>
+</nav>
+<div id="etat" role="status">Ouverture du tableau…</div>
+<main>
+ <section aria-label="Répartition des rôles">
+  <div class="cols">
+   <div class="q">Personnage</div><div class="v">Vue</div>
+   <div class="j">Rôle de jour<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="5.5" fill="currentColor"/><path d="M13 1v4M13 21v4M1 13h4M21 13h4M4.500 4.500l2.800 2.800M18.700 18.700l2.800 2.800M4.500 21.500l2.800-2.800M18.700 7.300l2.800-2.800" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg></div>
+   <div class="n">Rôle de nuit<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M17 2.500A11 11 0 1 0 24 17 9.500 9.500 0 0 1 17 2.500Z" fill="currentColor"/></svg></div>
+  </div>
+  <div id="rows"></div>
+ </section>
+ <aside id="res" aria-label="Actions à répartir">
+  <div class="tete"><h2>À répartir <span id="nb"></span></h2><button id="mini" aria-expanded="true">Réduire</button></div>
+  <div class="zone" id="z-" data-row="" data-m=""></div>
+  <form id="fNew"><input id="iNew" type="text" maxlength="90" placeholder="Nouvelle action" aria-label="Nouvelle action" autocomplete="off"><button class="fort">Ajouter</button></form>
+ </aside>
+</main>
+<dialog id="dlg" aria-labelledby="dT"><form method="dialog" id="fDlg">
+ <h2 id="dT">Modifier l’action</h2>
+ <label>Nom de l’action<input type="text" id="dNom" maxlength="90" autocomplete="off"></label>
+ <label>Placer dans<select id="dOu"></select></label>
+ <label class="c"><input type="checkbox" id="dNew">Pas encore dans le jeu</label>
+ <div class="bas"><button class="fort" id="dOk" value="ok">Valider</button><button class="plain" id="dDbl" value="dbl">Doubler</button><button class="plain" id="dSup" value="sup">Supprimer</button><button class="plain" value="non">Fermer</button></div>
+</form></dialog>
+<dialog id="dlgT" aria-labelledby="tT"><form method="dialog"><h2 id="tT">Le tableau en texte</h2><label>Sélectionne tout, puis copie<textarea id="tTxt" rows="12" readonly></textarea></label><button class="fort">Fermer</button></form></dialog>
+<div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
+<script src="config.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js"></script>
+<script>
+{
+/* Répartition actuelle du jeu (prototype du 21 décembre) et actions prévues dans la bible (neuf:1).
+   Sert seulement au bouton « Reprendre la répartition actuelle du jeu » et au mode non partagé. */
+const DEPART={
+ persos:[['p1','l’Architecte','RTS',''],['p2','le Guerrier','Beat’em all',''],['p3','le Tireur','FPS',''],['p4','la Magicienne (pas encore dans le jeu)','Autre','Habileté']],
+ // [personnage, moment, actions du jeu, actions pas encore dans le jeu]
+ actions:[
+  ['p1','j',['Réparer les murs','Rebâtir un atelier brûlé','Bâtir une tour d’archers','Planter des pieux','Poser un assommoir','Poser un chaudron de poix','Placer la milice','Lancer la nuit'],[]],
+  ['p1','n',['Surveiller tout le château','Commander la milice','Réparer un mur','Appeler les héros','Déclencher un assommoir','Sonner le repli','Embraser la cour'],[]],
+  ['p2','j',['Couper du bois et casser des rochers','Former les recrues','Rapporter une réserve cachée'],[]],
+  ['p2','n',['Tenir la brèche au corps à corps','Enchaîner les coups et jongler','Saisir et lancer un ennemi','Tourbillon','Charge','Abattre les brutes','Signaler un danger à l’Architecte'],[]],
+  ['p3','j',['Espionner le camp du général','Repérer une réserve cachée','Suivre le sentier des sapeurs'],[]],
+  ['p3','n',['Abattre les chefs','Viser la tête','Toucher le point faible du bélier','Repérer les sapeurs','Lancer une fusée éclairante','Signaler un danger à l’Architecte'],[]],
+  ['p4','j',[],['Préparer les sorts','Fabriquer des potions','Fabriquer de l’équipement']],
+  ['p4','n',[],['Tracer un mur de glace','Tracer un éclair','Tracer une vague','Soigner une zone']],
+  ['','j',[],['Placer des portes et des vannes','S’infiltrer dans le camp ennemi','Saboter une machine de siège']],
+  ['','n',['Attirer les squelettes avec une fusée'],['Ouvrir une vanne','Fermer une porte','Porter un blessé','Déplacer un stock menacé']]]};
+const depart=()=>{const D={};DEPART.persos.forEach(([id,hint,vue,autre],i)=>D['persos/'+id]={nom:'',hint,vue,autre,o:i+1});
+ let k=0;for(const [row,m,A,B] of DEPART.actions)[...A,...B].forEach((t,i)=>D['actions/a'+String(++k).padStart(2,'0')]={t,row,m,o:i+1+(row?0:m==='n'?50:0),neuf:i>=A.length});return D};
+
+const $=i=>document.getElementById(i),VUES=['FPS','RTS','Beat’em all','Autre'];
+let db=null,paquet=4,brouillon=false,pret=false,fige=false,glisse=false,enCours=null;
+const base={persos:new Map(),actions:new Map()};// ce que le tableau partagé contient
+const attente=new Map(),vol=new Set();// écritures locales pas encore confirmées
+const annul=[];
+const LS='de-qui-fait-quoi';
+
+/* ---------- données ---------- */
+const lire=(c)=>{const M=new Map(base[c]);for(const [p,d] of attente){const [cc,id]=p.split('/');if(cc===c){if(d)M.set(id,d);else M.delete(id)}}return M};
+const persos=()=>[...lire('persos')].sort((a,b)=>(a[1].o||0)-(b[1].o||0)||(a[0]<b[0]?-1:1));
+const actions=()=>[...lire('actions')].sort((a,b)=>(a[1].o||0)-(b[1].o||0)||(a[0]<b[0]?-1:1));
+const doc=p=>{const [c,id]=p.split('/');return lire(c).get(id)||null};
+const neufId=c=>c[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function ecrire(ops,{annulable=true,mot='',garde=false}={}){// ops : {chemin: document entier ou null}
+ if(fige||!pret)return;const avant={};let n=0;
+ for(const p in ops){const v=doc(p);if(JSON.stringify(v)===JSON.stringify(ops[p]))continue;avant[p]=v;attente.set(p,ops[p]);n++}
+ if(!n)return;if(annulable&&!garde){annul.push(avant);if(annul.length>60)annul.shift()}
+ dessine();vider();if(mot)toast(mot,annulable)}
+function vider(){if(brouillon){for(const [p,d] of attente){const [c,id]=p.split('/');if(d)base[c].set(id,d);else base[c].delete(id)}attente.clear();
+  try{localStorage.setItem(LS,JSON.stringify({persos:[...base.persos],actions:[...base.actions]}))}catch(e){}return}
+ for(const p of attente.keys()){if(vol.size>=paquet)break;if(!vol.has(p))envoie(p,0)}}
+async function envoie(p,essai){vol.add(p);const d=attente.get(p);
+ try{const r=db.doc(p);if(d)await r.set(d);else await r.delete();
+  vol.delete(p);if(attente.get(p)===d){const [c,id]=p.split('/');if(d)base[c].set(id,d);else base[c].delete(id);attente.delete(p)}
+  if(!attente.size)etat()}
+ catch(e){vol.delete(p);const c=e&&e.code;
+  if((c==='resource_exhausted'||c==='unavailable')&&essai<6){vol.add(p);setTimeout(()=>{vol.delete(p);envoie(p,essai+1)},600*2**essai+Math.random()*400);return}
+  attente.delete(p);
+  if(c==='invalid_argument'){fige=true;attente.clear();annul.length=0;etat()}
+  else etat(c==='quota_exceeded'?'Cette modification n’est pas enregistrée : le tableau est plein. Supprime des actions avant d’en ajouter.':'Cette modification n’a pas pu être enregistrée. Recharge la page avant de continuer.',true);
+  dessine()}
+ vider()}
+function annule(){const a=annul.pop();if(!a)return;ecrire(a,{annulable:false});cacheToast();dessine()}
+
+/* ---------- affichage ---------- */
+function etat(t,fort){const e=$('etat');e.className=fort?'fort':'';e.replaceChildren();
+ if(t){e.textContent=t;return}
+ if(fige){e.className='fort';e.textContent='Tu peux lire ce tableau, mais pas le modifier. Demande à la personne qui l’a partagé de te donner le droit de modifier.';return}
+ e.textContent=brouillon?'Tableau non partagé : tes modifications restent dans ce navigateur. « Copier le tableau en texte » permet de les envoyer aux autres.':attente.size?'Enregistrement…':'Enregistré. Les autres voient tes changements en direct.';
+ if(brouillon)e.className='fort'}
+const nomDe=(d,i)=>d.nom||(d.hint?d.hint.replace(/ \(.*/,'').replace(/^l[ea] /,'').replace(/^l’/,''):'')||'Personnage '+(i+1);
+const elBloc=new Map(),elPerso=new Map();
+function faitBloc(id){const b=document.createElement('button');b.type='button';b.className='bloc';b.dataset.id=id;b.append(document.createElement('span'),document.createElement('small'));b.lastChild.textContent='pas encore dans le jeu';b.onclick=()=>ouvre(id);elBloc.set(id,b);return b}
+function faitPerso(id){const r=document.createElement('div');r.className='perso';r.dataset.id=id;
+ r.innerHTML='<div class="qui"><input type="text" maxlength="40" placeholder="Écris son nom" autocomplete="off"><p></p><button type="button">Retirer</button></div><div class="vue"><select></select><input type="text" maxlength="40" placeholder="Laquelle ?" autocomplete="off"></div><div class="j"><div class="zone" data-m="j"></div></div><div class="n"><div class="zone" data-m="n"></div></div>';
+ const [nom,,]=r.querySelectorAll('.qui input'),sel=r.querySelector('select'),aut=r.querySelector('.vue input');
+ nom.id='nom-'+id;sel.id='vue-'+id;aut.id='autre-'+id;aut.setAttribute('aria-label','Quelle vue ?');
+ for(const v of VUES)sel.add(new Option(v,v));
+ const saisie=(el,k)=>{let t=0;const go=()=>{clearTimeout(t);t=0;delete el.dataset.saisie;const d=doc('persos/'+id);if(d&&d[k]!==el.value.trim())ecrire({['persos/'+id]:{...d,[k]:el.value.trim()}},{garde:true})};
+  el.oninput=()=>{el.dataset.saisie=1;clearTimeout(t);t=setTimeout(go,500)};el.onblur=go;el.onkeydown=e=>{if(e.key==='Enter')el.blur()}};
+ saisie(nom,'nom');saisie(aut,'autre');
+ sel.onchange=()=>{const d=doc('persos/'+id);if(d)ecrire({['persos/'+id]:{...d,vue:sel.value}});if(sel.value==='Autre')aut.focus()};
+ r.querySelector('.qui button').onclick=()=>retire(id);
+ r.querySelectorAll('.zone').forEach(z=>{z.dataset.row=id;z.id='z-'+id+z.dataset.m;sortable(z)});
+ elPerso.set(id,r);return r}
+function range(z,ids){let ref=z.firstElementChild;for(const id of ids){const b=elBloc.get(id);if(b===ref)ref=ref.nextElementSibling;else z.insertBefore(b,ref)}while(ref){const s=ref.nextElementSibling;ref.remove();ref=s}}
+function dessine(){if(glisse||!pret)return;const P=persos(),A=actions(),ids=new Set(P.map(p=>p[0]));document.body.classList.toggle('fige',fige);document.body.classList.add('pret');$('bCopie').disabled=false;
+ for(const [id,el] of elPerso)if(!ids.has(id)){el.remove();elPerso.delete(id)}
+ P.forEach(([id,d],i)=>{const r=elPerso.get(id)||faitPerso(id),R=$('rows');if(R.children[i]!==r)R.insertBefore(r,R.children[i]||null);
+  const nom=r.querySelector('.qui input'),sel=r.querySelector('select'),aut=r.querySelector('.vue input'),lab=nomDe(d,i);
+  const met=(el,v)=>{if(document.activeElement!==el&&!el.dataset.saisie&&el.value!==v)el.value=v};
+  met(nom,d.nom||'');nom.setAttribute('aria-label','Nom du personnage '+(i+1));sel.setAttribute('aria-label','Vue de '+lab);
+  const v=VUES.includes(d.vue)?d.vue:'Autre';if(sel.value!==v)sel.value=v;aut.hidden=v!=='Autre';met(aut,d.autre||'');
+  const nj=A.filter(a=>a[1].row===id&&a[1].m==='j').length,nn=A.filter(a=>a[1].row===id&&a[1].m==='n').length;
+  r.querySelector('.qui p').textContent=(d.hint?'Aujourd’hui : '+d.hint+'\n':'')+nj+' action'+(nj>1?'s':'')+' le jour, '+nn+' la nuit';
+  r.querySelector('.qui button').setAttribute('aria-label','Retirer '+lab);
+  for(const e of [nom,sel,aut,r.querySelector('.qui button')])e.disabled=fige});
+ const vus=new Set();const par={};
+ for(const [id,d] of A){vus.add(id);const b=elBloc.get(id)||faitBloc(id);const t=String(d.t||'Sans nom');if(b.firstChild.textContent!==t)b.firstChild.textContent=t;b.lastChild.hidden=!d.neuf;b.dataset.m=d.m||'';
+  const k=ids.has(d.row)&&(d.m==='j'||d.m==='n')?d.row+d.m:'';(par[k]=par[k]||[]).push(id)}
+ for(const [id,el] of elBloc)if(!vus.has(id)){el.remove();elBloc.delete(id)}
+ range($('z-'),par['']||[]);for(const [id] of P)for(const m of 'jn')range($('z-'+id+m),par[id+m]||[]);
+ const n=(par['']||[]).length;$('nb').textContent=n?'('+n+')':'';
+ $('bAnn').disabled=!annul.length||fige;for(const b of ['bPerso','bVide','bProto','iNew'])$(b).disabled=fige;
+ for(const s of sortes)s.option('disabled',fige);
+ if(!$('etat').textContent.startsWith('Cette modif'))etat()}
+
+/* ---------- glisser ---------- */
+const sortes=[];
+function sortable(z){if(!self.Sortable)return;sortes.push(new Sortable(z,{group:'actions',animation:matchMedia('(prefers-reduced-motion:reduce)').matches?0:130,forceFallback:true,fallbackOnBody:true,fallbackTolerance:5,delay:160,delayOnTouchOnly:true,touchStartThreshold:5,
+ ghostClass:'ghost',fallbackClass:'drag',scroll:true,scrollSensitivity:70,scrollSpeed:14,emptyInsertThreshold:14,
+ onStart:()=>{glisse=true},
+ onMove:e=>{document.querySelectorAll('.vise').forEach(x=>x.classList.remove('vise'));e.to.classList.add('vise')},
+ onEnd:e=>{glisse=false;setTimeout(()=>document.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})),60);// sinon la bibliothèque avale le premier vrai clic suivant
+  document.querySelectorAll('.vise').forEach(x=>x.classList.remove('vise'));const id=e.item.dataset.id;
+  // geste très rapide : la case sous le doigt n’a pas encore été vue par la bibliothèque
+  const ev=e.originalEvent,pt=ev&&(ev.changedTouches?ev.changedTouches[0]:ev),z=pt&&pt.clientX!=null&&document.elementsFromPoint(pt.clientX,pt.clientY).map(x=>x.closest('.zone')).find(Boolean);
+  if(z&&z!==e.to){z.append(e.item);const av=e.item.previousElementSibling;poseEntre(id,z.dataset.row,z.dataset.m,av&&av.dataset.id,null);return}
+  const av=e.item.previousElementSibling,ap=e.item.nextElementSibling;poseEntre(id,e.to.dataset.row,e.to.dataset.m,av&&av.dataset.id,ap&&ap.dataset.id)}}))}
+function poseEntre(id,row,m,av,ap){const d=doc('actions/'+id);if(!d){dessine();return}const M=lire('actions'),oa=av&&M.get(av)?M.get(av).o:null,ob=ap&&M.get(ap)?M.get(ap).o:null;
+ const meme=d.row===row&&(!row||d.m===m);if(meme&&(oa==null||oa<d.o)&&(ob==null||d.o<ob)){dessine();return}
+ const o=oa==null&&ob==null?1:oa==null?ob-1:ob==null?oa+1:(oa+ob)/2;ecrire({['actions/'+id]:{...d,row,m:m||d.m||'',o}});dessine()}
+const fin=(row,m)=>Math.max(0,...actions().filter(a=>a[1].row===row&&(!row||a[1].m===m)).map(a=>a[1].o||0))+1;
+
+/* ---------- commandes ---------- */
+function ouvre(id){if(fige)return;const d=doc('actions/'+id);if(!d)return;enCours=id;$('dNom').value=d.t||'';$('dNew').checked=!!d.neuf;
+ const s=$('dOu');s.replaceChildren(new Option('À répartir','|'));persos().forEach(([p,x],i)=>{s.add(new Option(nomDe(x,i)+' : jour',p+'|j'));s.add(new Option(nomDe(x,i)+' : nuit',p+'|n'))});
+ const v=d.row+'|'+d.m;s.value=d.row&&[...s.options].some(o=>o.value===v)?v:'|';s.dataset.v=s.value;$('dlg').showModal()}
+$('fDlg').onsubmit=e=>{e.preventDefault();const a=e.submitter?e.submitter.value:'ok',id=enCours;enCours=null;$('dlg').close();const d=id&&doc('actions/'+id);if(!d)return;
+ if(a==='sup'){ecrire({['actions/'+id]:null},{mot:'« '+d.t+' » est supprimée.'});return}
+ if(a!=='ok'&&a!=='dbl')return;
+ const [row,m]=$('dOu').value.split('|'),n={...d,t:$('dNom').value.trim()||d.t,neuf:$('dNew').checked};
+ if($('dOu').value!==$('dOu').dataset.v){n.row=row;n.m=m||d.m;n.o=fin(row,m)}
+ const ops={['actions/'+id]:n};if(a==='dbl')ops['actions/'+neufId('a')]={...n,o:fin(n.row,n.m)};
+ ecrire(ops,{mot:a==='dbl'?'L’action existe maintenant deux fois : glisse la copie où tu veux.':''})};
+$('fNew').onsubmit=e=>{e.preventDefault();const t=$('iNew').value.trim();if(!t||!pret)return;ecrire({['actions/'+neufId('a')]:{t,row:'',m:'',o:Math.min(1,...actions().filter(a=>!a[1].row).map(a=>a[1].o||0))-1,neuf:true}});$('iNew').value='';$('z-').scrollTop=0};
+$('bPerso').onclick=()=>{const id=neufId('p');ecrire({['persos/'+id]:{nom:'',hint:'',vue:'FPS',autre:'',o:Math.max(0,...persos().map(p=>p[1].o||0))+1}});const n=$('nom-'+id);if(n){n.scrollIntoView({block:'center'});n.focus()}};
+function retire(id){const i=persos().findIndex(p=>p[0]===id);if(i<0)return;const ops={['persos/'+id]:null};let o=fin('',''),n=0;for(const [a,d] of actions())if(d.row===id){ops['actions/'+a]={...d,row:'',o:o++};n++}
+ ecrire(ops,{mot:nomDe(persos()[i][1],i)+' est retiré'+(n?', ses actions sont de nouveau à répartir.':'.')})}
+$('bVide').onclick=()=>{const ops={};let o=1;for(const m of ['','j','n'])for(const [a,d] of actions())if((d.m||'')===m)ops['actions/'+a]={...d,row:'',o:o++};ecrire(ops,{mot:'Toutes les actions sont à répartir.'})};
+$('bProto').onclick=()=>{const ops=depart();for(const p in ops)if(p.startsWith('persos/')){const d=doc(p);if(d)ops[p].nom=d.nom||''}
+ let o=200;for(const [a,d] of actions())if(!ops['actions/'+a])ops['actions/'+a]={...d,row:'',o:o++};ecrire(ops,{mot:'Répartition actuelle du jeu rétablie. Tes actions ajoutées sont à répartir.'})};
+$('bAnn').onclick=annule;
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();annule()}});
+$('mini').onclick=()=>{const m=$('res').classList.toggle('mini');$('mini').textContent=m?'Afficher':'Réduire';$('mini').setAttribute('aria-expanded',!m)};
+if(matchMedia('(max-width:760px)').matches)$('mini').click();
+function texte(){const A=actions(),L=(r,m)=>A.filter(a=>r?a[1].row===r&&a[1].m===m:!a[1].row).map(a=>a[1].t+(a[1].neuf?' (à créer)':'')).join(' · ')||'rien pour l’instant';
+ return ['**Dernière Enceinte : qui fait quoi**',...persos().map(([id,d],i)=>'\n**'+nomDe(d,i)+'** ('+(d.vue==='Autre'?d.autre||'vue à définir':d.vue)+')\nJour : '+L(id,'j')+'\nNuit : '+L(id,'n')),'\n**À répartir**\n'+L('')].join('\n')}
+$('bCopie').onclick=async()=>{const t=texte();try{await navigator.clipboard.writeText(t);toast('Tableau copié : colle-le où tu veux.',false)}catch(e){$('tTxt').value=t;$('dlgT').showModal();$('tTxt').select()}};
+let tt=0;function toast(m,a){const e=$('toast');e.firstChild.textContent=m;e.lastChild.hidden=!a;e.hidden=false;clearTimeout(tt);tt=setTimeout(cacheToast,6000)}
+function cacheToast(){$('toast').hidden=true}
+$('toast').lastChild.onclick=annule;
+
+/* ---------- version à lien, sans compte : enregistreur Google Apps Script (enregistreur.gs) ---------- */
+function baseLien(url,cle){
+ let rev=-1,docs={},file=[],envoi=false,minuteur=0,rates=0,dernier=Date.now();const abos=[];
+ const code=c=>({code:c}),snap=c=>({metadata:{fromCache:false},docs:Object.keys(docs).filter(p=>p.startsWith(c+'/')).map(p=>({id:p.slice(c.length+1),exists:true,data:()=>docs[p]}))});
+ const recois=r=>{if(r.docs&&r.rev>rev){rev=r.rev;docs=r.docs;dernier=Date.now();for(const [c,f] of abos)f(snap(c))}};
+ const appel=async corps=>{let r;const stop=new AbortController(),t=setTimeout(()=>stop.abort(),25000);
+  try{const x=await fetch(url,{method:'POST',credentials:'omit',signal:stop.signal,body:JSON.stringify({k:cle,...corps})});r=JSON.parse(await x.text())}catch(e){throw code('unavailable')}finally{clearTimeout(t)}
+  if(r.err)throw code(r.err==='limite'?'quota_exceeded':r.err==='cle'?'cle':'forme');return r};
+ async function pousse(){if(envoi)return;envoi=true;await new Promise(r=>setTimeout(r,60));
+  while(file.length){const lot=file;file=[];try{const r=await appel({ops:lot.map(o=>({p:o.p,d:o.d}))});recois(r);lot.forEach(o=>o.ok())}catch(e){lot.forEach(o=>o.non(e))}}envoi=false}
+ async function lis(){clearTimeout(minuteur);let mort=false;
+  if(!document.hidden||rev<0)try{recois(await appel({rev}));if(rates>2)etat();rates=0}
+   catch(e){if(e.code==='cle'){mort=true;for(const a of abos)a[2]&&a[2](e)}else if(++rates===3)etat('Le tableau ne répond plus. Je réessaie tout seul, attends avant de continuer.',true)}
+  // vif quand ça bouge, calme quand personne ne touche à rien
+  if(!mort)minuteur=setTimeout(lis,document.hidden?20000:Date.now()-dernier<120000?3000:8000)}
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)lis()});
+ setTimeout(lis);
+ const ecris=(p,d)=>new Promise((ok,non)=>{dernier=Date.now();file.push({p,d,ok,non});pousse()});
+ return{doc:p=>({set:d=>ecris(p,d),delete:()=>ecris(p,null)}),collection:c=>({onSnapshot:(f,err)=>{abos.push([c,f,err]);if(rev>=0)f(snap(c))}})}}
+
+/* ---------- ouverture ---------- */
+sortable($('z-'));
+function modeBrouillon(){if(pret)return;brouillon=pret=true;let s=null;try{s=JSON.parse(localStorage.getItem(LS))}catch(e){}
+ if(s&&s.persos){base.persos=new Map(s.persos);base.actions=new Map(s.actions)}else{const D=depart();for(const p in D){const [c,id]=p.split('/');base[c].set(id,D[p])}}dessine()}
+async function ouvrir(){const lien=self.TABLEAU_URL,cle=(location.hash.match(/k=([A-Za-z0-9]+)/)||[])[1];
+ if(lien&&!cle){etat('Il manque la fin du lien. Demande à la personne qui te l’a envoyé de le copier en entier.',true);return}
+ if(!lien&&(!self.claude||!claude.use)){modeBrouillon();return}
+ const lent=setTimeout(()=>{if(pret)return;etat('Le tableau partagé ne répond pas encore. Il s’affichera dès qu’il sera là.',true);const b=document.createElement('button');b.className='plain';b.textContent='Travailler sans partage';b.onclick=()=>{if(!db)modeBrouillon();else b.remove()};if(!db&&!lien)$('etat').append(b)},10000);
+ if(lien)paquet=500;const d=lien?baseLien(lien,cle):await claude.use('db');if(brouillon)return;if(!d){clearTimeout(lent);modeBrouillon();return}db=d;
+ if(!lien)claude.use('user').then(async u=>{if(u&&await u.can('data.write')===false){fige=true;dessine()}}).catch(()=>{});
+ const recu={persos:false,actions:false};
+ const err=e=>{clearTimeout(lent);fige=true;dessine();etat(e&&e.code==='cle'?'Ce lien n’est plus valable. Demande le nouveau à la personne qui te l’a envoyé.':'Le lien avec le tableau partagé est coupé. Recharge la page pour continuer.',true)};
+ for(const c of ['persos','actions'])db.collection(c).onSnapshot(s=>{const M=new Map();s.docs.forEach(x=>M.set(x.id,x.data()));base[c]=M;if(!s.metadata.fromCache||s.docs.length)recu[c]=true;
+  if(recu.persos&&recu.actions){if(!pret){pret=true;clearTimeout(lent);$('etat').textContent=''}dessine()}},err)}
+const hot=self.claude&&claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({n:$('iNew').value}));
+const go=d=>{if(d&&d.n)$('iNew').value=d.n;ouvrir()};if(hot&&hot.ready)hot.ready(go);else go(hot&&hot.data);
+self.__qfq={depart,texte};
+}
+</script>
+</body>
+</html>
